@@ -983,8 +983,16 @@
   document.getElementById("upClose").addEventListener("click", function () { closeMenu(); });
 
   // ---------------------------------------------------------------- input
+  // the coin slot (coin.js): a coin to start, a coin to carry on
+  Cabinet.init({
+    over: function () { return started && state === "over"; },
+    idle: function () { return !started || state === "over"; },
+    resume: function () { ship.hull = 100; ship.dead = 0; ship.inv = 3; ship.vx = ship.vy = 0; state = "playing"; }
+  });
+
   function start() {
     if (started) return;
+    if (!Cabinet.pay()) return;
     started = true;
     splash.classList.add("gone");
     document.body.classList.add("playing");
@@ -1010,7 +1018,7 @@
     if (k === "p") togglePause();
     else if (k === "m") { if (window.Sfx) Sfx.toggleMute(); }
     else if (k === "u" || k === "tab") openMenu();
-    else if ((k === " " || k === "r") && state === "over" && ship.dead > 1) reset();
+    else if ((k === " " || k === "r") && state === "over" && ship.dead > 1 && Cabinet.pay()) reset();
     else if (k === "escape" && state === "paused") togglePause();
     keys[k] = true;
     if (k.indexOf("arrow") === 0 || k === " " || k === "tab") e.preventDefault();
@@ -1023,7 +1031,7 @@
   document.addEventListener("touchstart", function () { document.body.classList.add("touch"); }, { passive: true, capture: true });
   canvas.addEventListener("touchstart", function () {
     if (!started) { start(); return; }
-    if (state === "over" && ship.dead > 1) reset();
+    if (state === "over" && ship.dead > 1 && Cabinet.pay()) reset();
   }, { passive: true });
   function stickMove(t) {
     var b = stickEl.getBoundingClientRect(), dx = t.clientX - (b.left + b.width / 2), dy = t.clientY - (b.top + b.height / 2);
@@ -1044,7 +1052,7 @@
   }
   stickEl.addEventListener("touchend", stickEnd); stickEl.addEventListener("touchcancel", stickEnd);
   var fireBtn = document.getElementById("tFire");
-  fireBtn.addEventListener("touchstart", function (e) { e.preventDefault(); touchFire = true; if (state === "over" && ship.dead > 1) reset(); }, { passive: false });
+  fireBtn.addEventListener("touchstart", function (e) { e.preventDefault(); touchFire = true; if (state === "over" && ship.dead > 1 && Cabinet.pay()) reset(); }, { passive: false });
   fireBtn.addEventListener("touchend", function () { touchFire = false; });
   fireBtn.addEventListener("touchcancel", function () { touchFire = false; });
   document.getElementById("tUp").addEventListener("touchstart", function (e) { e.preventDefault(); if (state === "menu") closeMenu(); else openMenu(); }, { passive: false });
